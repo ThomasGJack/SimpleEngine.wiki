@@ -23,7 +23,7 @@ function on_tick(self: EntityId, dt: number)
 end
 ```
 
-4. Clique sur **Play**. L'objet tourne. Change `90` en `360`, enregistre : il accélère sans que la partie s'arrête.
+4. Clique sur **Jouer**. L'objet tourne. Change `90` en `360`, enregistre : il accélère sans que la partie s'arrête.
 
 Le moteur appelle `on_tick` 20 fois par seconde. `self` est le numéro de l'objet qui porte le script. `dt` est le temps écoulé depuis l'appel précédent, en secondes. En 2D, le composant s'appelle `Transform` et `rotation` est un seul nombre.
 
@@ -55,9 +55,10 @@ Vérifier quelque chose 20 fois par seconde est rarement utile. Écris plutôt u
 | `on_click(self, button, by)` | on clique dessus (`"left"`, `"right"`, `"middle"`) ; en 3D, il lui faut un `Collider3d` |
 | `on_arrive(self, reached)` | un trajet lancé par `nav.go_to` se termine |
 | `on_hurt(self, damage, by)` | l'objet, qui porte `Health`, est blessé par le coup d'une animation |
-| `on_break(self, by, pieces, position, energy)` | l'objet, qui porte `Breakable`, se brise |
+| `on_break(self, by, pieces, position, energy)` | l'objet, qui porte `Breakable`, se brise ; reçu une seule fois, sauf s'il est réparé. Brisé, il porte `Rubble` |
 | `on_ui_action(self, action, screen)` | le joueur active un bouton de l'interface |
 | `on_player_join(self, player, name)`, `on_player_leave(…)` | un joueur arrive sur le serveur, ou part |
+| `on_fire(self, burning, position)` | l'objet prend feu, ou son feu s'éteint |
 
 Les autres (vue et ouïe des personnages, animations, files d'attente…) sont dans l'[API](API-Luau#événements). Dans un script global, celui d'une [ressource](Ressources-et-mises-a-jour-a-chaud), il n'y a pas de `self` : `on_player_join(player, name)`.
 
@@ -110,6 +111,7 @@ end
 | `physics`, `material` | Lancer un rayon, pousser, relier deux objets, donner une vraie matière |
 | `input` | Clavier, souris et manettes : voir [Commandes et manettes](Commandes-et-manettes) |
 | `camera` | Placer la caméra, lui faire suivre un personnage |
+| `scene` | Changer de niveau, recommencer |
 | `save` | Enregistrer et reprendre une partie |
 | `ui`, `i18n` | [Interface](Interface-en-jeu) et traductions |
 | `audio` | [Son et musique](Son-et-musique) |
@@ -196,6 +198,28 @@ end
 
 `save.load("partie-1")` la reprend, avec toute la scène et l'état des scripts.
 
+### Passer au niveau suivant
+
+```lua
+function on_enter(self: EntityId, other: EntityId)
+    scene.load("niveau2", { other }) -- le héros continue, le reste change
+end
+```
+
+`scene.restart()` recommence le niveau. Un bouton de menu fait la même chose sans script, avec l'action `scene:niveau2` ou `scene_restart`. Dans une partie en ligne, c'est le serveur qui choisit la scène : ces deux fonctions répondent par une erreur.
+
+### Mettre en pause
+
+Ajoute `"pause": true` à ton écran `.seui` de pause. Tant qu'il est ouvert, les minuteries, `on_tick` et la physique s'arrêtent :
+
+```lua
+function on_tick(self: EntityId, dt: number)
+    if input.just_pressed("pause") then ui.open("pause") end
+end
+```
+
+Un bouton dont l'action est `back` reprend la partie. En ligne, un menu n'arrête jamais le jeu.
+
 ### Demander quelque chose au serveur
 
 ```lua
@@ -214,12 +238,12 @@ Le client envoie `net.to_server("ouvrir_coffre")`. Ne crois jamais ce qu'il affi
 
 ## Quand ça ne marche pas
 
-- Une erreur s'affiche dans la **Console** avec le fichier et la ligne. Les autres scripts continuent. Une IA lit la même chose avec `get_logs`.
+- Une erreur s'affiche dans le panneau **Messages** avec le fichier et la ligne. Les autres scripts continuent. Une IA lit la même chose avec `get_logs`.
 - `log.info("ici", valeur)` écrit dans la console : c'est la façon la plus simple de voir ce qui se passe.
 - Un clic à gauche d'un numéro de ligne, dans l'onglet **Code**, pose un point d'arrêt : le script s'y arrête et tu peux lire ses variables.
 - Un appel qui dure plus de 250 millisecondes est coupé. C'est presque toujours une boucle qui ne finit pas.
 - « script lent » signale un fichier qui dépasse 2 millisecondes par tick. `script_budget` donne le détail.
-- `on_start` n'est pas rappelé quand tu modifies le script d'un objet : clique sur **Stop** puis **Play**. Celui d'un script global l'est à chaque rechargement.
+- `on_start` n'est pas rappelé quand tu modifies le script d'un objet : clique sur **Arrêter** puis **Jouer**. Celui d'un script global l'est à chaque rechargement.
 
 ## Types et tests
 

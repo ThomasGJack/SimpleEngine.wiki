@@ -15,6 +15,7 @@ Une scène 3D a en général un soleil, le composant `DirectionalLight`. Dis à 
 ```
 
 `direction` est le sens dans lequel la lumière voyage : ici vers le bas, un peu de côté. L'outil `light_set` modifie un soleil existant.
+Sa force peut aussi s'écrire en **lux**, l'unité des appareils de mesure : `"lux": 100000` en plein midi, 400 au lever du jour.
 
 Si tu préfères une vraie course du soleil avec un ciel, pose un composant `Environment` et règle l'heure avec `set_time_of_day` : la lumière suit. Vois [Rendu 2D et 3D](Rendu-2D-et-3D).
 
@@ -33,6 +34,40 @@ Dans l'éditeur, **Autre > Lumière** pose une lampe. À l'IA, dis « mets une a
 ```
 
 `range` est la distance, en mètres, au-delà de laquelle la lampe n'éclaire plus. Garde-la courte : une lampe qui porte loin coûte plus cher.
+
+### Quatre sortes de lampes
+
+| `kind` | Pour | Réglages |
+|---|---|---|
+| `point` | Ampoule, torche, bougie | `ies` pour un vrai luminaire |
+| `spot` | Projecteur, phare, lampe torche | `angle`, ouverture du cône en degrés ; `blend`, douceur du bord |
+| `panel` | Dalle de bureau, écran, enseigne | `size` : largeur et hauteur en mètres |
+| `tube` | Néon | `size` : longueur et diamètre en mètres |
+
+La puissance s'écrit en **lumens**, comme sur l'emballage d'une ampoule. La portée est alors calculée pour toi.
+
+| Lampe | Lumens |
+|---|---|
+| Ampoule de salon | 800 |
+| Phare de voiture | 1500 |
+| Dalle de bureau | 3600 |
+| Lampadaire | 10 000 |
+
+« Un néon rose de 2 mètres au-dessus de la porte » donne cet appel :
+
+```json
+{
+  "kind": "tube",
+  "position": [0, 2.6, 0],
+  "size": [2, 0.03],
+  "lumens": 2500,
+  "color": [1, 0.2, 0.6]
+}
+```
+
+Les fabricants de luminaires publient la forme de leur lumière dans un fichier **IES**. Dépose-le dans les assets et nomme-le dans `ies` ; `lights/applique.ies` est fourni comme exemple.
+
+Un objet dont le matériau est lumineux (`emissive`) éclaire aussi ce qui l'entoure, à partir de la qualité moyenne. La scène `scenes/lumiere/salle_lampes.sescene` montre une lampe de chaque sorte.
 
 ### Des centaines de lampes
 
@@ -83,6 +118,16 @@ Le moteur sait calculer une image de **référence**, en suivant des milliers de
 Le chiffre `difference` résume l'écart. Sous 0,05, les deux images se ressemblent beaucoup ; au-dessus de 0,15, la différence saute aux yeux. `regions` nomme les zones trop claires ou trop sombres. Cette mesure demande une carte avec ray tracing.
 
 Des scènes d'essai t'attendent dans `scenes/lumiere/` : pièce fermée, miroir, métal, verre, rue mouillée de nuit, extérieur au soleil.
+
+Voici les écarts mesurés sur ces scènes :
+
+| Scène | `high` | `ultra` |
+|---|---|---|
+| Miroir | 0,117 | 0,042 |
+| Verre | 0,142 | 0,032 |
+| Pièce fermée | 0,191 | 0,048 |
+| Extérieur au soleil | 0,107 | 0,053 |
+| Rue mouillée de nuit | 0,375 | 0,117 |
 
 ## Si quelque chose cloche
 

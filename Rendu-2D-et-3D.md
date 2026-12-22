@@ -6,11 +6,12 @@ Le rendu, c'est tout ce qui transforme ta scène en image. Après cette page, tu
 
 ## Un jeu en 2D
 
-Une image posée dans la scène s'appelle un **sprite**. Glisse un PNG du panneau **Assets** dans la vue, ou dis à l'IA : « crée un donjon en 2D avec des torches ».
+Une image posée dans la scène s'appelle un **sprite**. Glisse un PNG du panneau **Fichiers** dans la vue, ou dis à l'IA : « crée un donjon en 2D avec des torches ».
 
 | Besoin | Composant | Outil MCP |
 |---|---|---|
 | Une image | `Sprite` | `create_entity`, `place_assets` |
+| Une image devant les autres | `Sprite.layer` (le plus grand est devant) | `set_component` |
 | Un décor en cases (carrées, isométriques ou hexagonales) | `Tilemap` | `tilemap_create`, `tilemap_paint` |
 | Une carte dessinée avec le logiciel Tiled | `Tilemap` | `tilemap_import_tmx` |
 | Une torche, un projecteur | `Light2d` | `light_add` avec `kind: "2d"` |
@@ -42,7 +43,7 @@ Un décor 3D peut aussi accueillir des images qui font face à la caméra, avec 
 
 ## Un jeu en 3D
 
-Le moteur lit les modèles `.glb`, le format que Blender exporte directement. Glisse le fichier depuis **Assets**, ou utilise une forme intégrée comme `@cube`, `@sphere`, `@arbre` ou un des meubles.
+Le moteur lit les modèles `.glb`, le format que Blender exporte directement. Glisse le fichier depuis **Fichiers**, ou utilise une forme intégrée comme `@cube`, `@sphere`, `@arbre` ou un des meubles.
 
 | Besoin | Composant | Outil MCP |
 |---|---|---|
@@ -51,6 +52,8 @@ Le moteur lit les modèles `.glb`, le format que Blender exporte directement. Gl
 | La caméra du jeu | `Camera3d` | `create_entity` |
 | Des milliers d'arbres ou de rochers identiques | `ScatterField` | `create_entity` |
 | Un modèle très détaillé, allégé tout seul au loin (« Maille ») | `Maille` | `create_entity` |
+
+Un modèle Blender garde toutes ses images : couleur, relief, rugosité et métal, occlusion, émission, couleurs de sommets, vernis, verre et découpe. Branche-les sur le nœud *Principled BSDF*, puis exporte en *glTF Binary*. Ce qui n'est pas affiché (velouté, irisation, images du vernis) est signalé dans la console, et l'IA le voit avec `inspect_model`.
 
 La lumière a sa propre page : [Lumière](Lumiere).
 
@@ -106,6 +109,29 @@ Le composant `Environment` donne à une scène 3D un ciel, une heure, une mété
 
 <p align="center"><img src="https://raw.githubusercontent.com/ThomasGJack/SimpleEngine/main/docs/images/rendu_meteo.jpg" alt="Le même lac par beau temps, sous la pluie, dans le brouillard, sous la neige et la nuit" width="760"></p>
 
+### Un ciel vivant
+
+Le ciel vivant (composant `LivingSky`) remplace la météo unique par de vrais nuages et des averses qui se déplacent. Dis « fais passer un orage de la ville vers le port », ou ouvre **Ciel et météo** dans l'inspecteur de l'environnement.
+
+<p align="center"><img src="https://raw.githubusercontent.com/wiki/ThomasGJack/SimpleEngine/images/nuages.jpg" alt="Cumulus éclairés par le soleil et averse qui approche d'un village" width="760"></p>
+
+On voit l'averse arriver de loin. Elle arrose un endroit puis un autre, au même moment pour tous les joueurs. L'éclair illumine le nuage, et le tonnerre suit à la vitesse du son. Le sol mouillé garde des flaques, puis sèche.
+
+| Outil | Rôle |
+|---|---|
+| `add_weather` | Averse (`shower`), orage (`storm`) ou front (`front`) : départ, arrivée, vitesse, pluie, éclairs |
+| `set_sky` | Part de chaque sorte de nuages, température, humidité ; `speed: 60` fait passer une heure de ciel en une minute |
+| `get_sky` | Les nuages en cours, et le temps qu'il fait en un lieu |
+| `sky_forecast` | Quand il pleuvra à chaque endroit et où tomberont les prochains éclairs, sans lancer le jeu |
+| `remove_weather` | Retirer un phénomène |
+
+Une scène existante garde son ciel simple jusqu'au premier `set_sky` ou `add_weather`. La scène `scenes/orage.sescene` montre le résultat.
+
+> [!WARNING]
+> Les éclairs qui touchent le sol allument des feux, blessent et grillent les appareils électriques. Pour un orage de décor, demande `lightning: 0`.
+
+Pour que la date avance et que les plantes suivent, vois [Saisons et nature](Saisons-et-nature).
+
 ## Les effets de particules
 
 « Un feu magique bleu », « une fontaine », « des étincelles » : `effect_from_text` crée l'effet, et l'onglet **Particules** le règle. Ces effets sont légers et tu peux en mettre beaucoup. Pour un feu ou une explosion simulés, avec une vraie fumée, vois [Physique et matières](Physique-et-matieres).
@@ -135,6 +161,22 @@ Si le jeu rame, `set_upscaling` calcule une image plus petite puis l'agrandit :
 ```
 
 L'agrandissement `temporal` est le plus fidèle, `fsr` le plus simple. `target_fps` ajuste la taille tout seul pour tenir une cadence. `get_render_profile` dit ensuite quelle étape coûte le plus. La page [Performances](Performances) explique comment lire ces mesures.
+
+### Caméra du joueur
+
+« Mets une caméra à la troisième personne » : le composant `PlayerCamera` suffit, avec ses valeurs par défaut. En solo, pose-le sur l'entité qui porte `Camera3d` ; en ligne, sur n'importe quelle entité de la scène.
+
+| Où | Vues | Réglages principaux |
+|---|---|---|
+| À pied | `third_person`, `first_person` | `foot_views`, `distance`, `height`, `shoulder`, `smooth`, `fov` |
+| En véhicule | `chase`, `hood`, `interior`, `top` | `drive_views`, `drive_distance`, `drive_height`, `drive_smooth`, `drive_fov` |
+| Effets | vitesse, chocs, accident | `speed_fov`, `shake`, `motion_blur`, `crash_seconds`, `crash_slow`, `crash_speed` |
+
+- **Commandes en ligne** : souris ou stick droit pour regarder, V ou RB pour changer de vue (C aussi, à pied).
+- **Commandes en solo** : nomme les actions `camera_view`, `camera_look_left`, `camera_look_right`, `camera_look_up` et `camera_look_down` dans `input.toml`.
+- **Menu d'options sans script** : un écran dont les réglages s'appellent `options.camera.shake`, `fov`, `motion_blur`, `crash`, `sensitivity` et `invert_y` règle la caméra du joueur.
+- **Vue intérieure** : par défaut, sa propre voiture n'y est pas dessinée, car les vitres d'un modèle sont opaques. Si le tien a un habitacle et un pare-brise ouvert, mets `cabin` à `true`.
+- Un script qui prend la caméra (`camera.place`, `camera.follow`) garde la main.
 
 ## Vérifier l'image
 

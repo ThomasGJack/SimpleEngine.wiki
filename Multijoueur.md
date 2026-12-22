@@ -13,6 +13,8 @@
 
 Ce serveur d'essai n'est joignable que depuis ton ordinateur.
 
+Pour passer un jeu solo en ligne, demande à l'IA de le faire avec `make_multiplayer` : l'outil écrit les réglages du serveur et signale ce qui reste à adapter.
+
 ## Qui décide quoi
 
 Le **serveur** exécute les règles du jeu, 20 fois par seconde. Lui seul connaît les vraies positions, les scores et les inventaires. Le **client**, c'est-à-dire le jeu sur l'ordinateur de chaque joueur, envoie les touches et affiche le résultat.
@@ -51,6 +53,30 @@ max_slope = 50      # pente la plus raide (degrés)
 jump_height = 1.0   # hauteur d'un saut (m)
 ```
 
+Pour que les joueurs courent en tenant **Maj** (bouton « Courir » au tactile), ajoute une vitesse de course. L'élan et l'endurance sont facultatifs :
+
+```toml
+sprint_speed = 2.5      # vitesse de course, en multiple de la marche (1 = on ne court pas)
+acceleration = 8.0      # élan (m/s²) ; 0 = vitesse atteinte tout de suite
+braking = 12.0          # freinage (m/s²) ; 0 = arrêt immédiat
+stamina = 6.0           # secondes de course avant l'essoufflement ; 0 = sans limite
+stamina_recovery = 8.0  # secondes pour récupérer
+```
+
+L'outil MCP `walk_settings` change ces valeurs en pleine partie, pour tous les joueurs à la fois.
+
+### Des animations qui suivent le joueur
+
+Donne un graphe d'animation aux joueurs (`AnimGraph`) : le serveur remplit les paramètres suivants dès que le graphe les déclare, sans script.
+
+| Paramètre | Valeur |
+|---|---|
+| `walk.speed` | vitesse au sol (m/s) |
+| `walk.rise` | vitesse verticale en l'air (m/s, négative en chute) |
+| `walk.grounded`, `walk.crouched`, `walk.winded` | au sol, accroupi, essoufflé (0 ou 1) |
+| `drive.seat` | 0 à pied, 1 au volant, 2 et plus passager |
+| `drive.steer` | volant, de -1 (gauche) à 1 (droite) |
+
 En 2D, `view = "side"` donne un jeu de plateforme et `view = "top_down"` une vue de dessus.
 
 ## Choisir ce que chacun reçoit
@@ -63,11 +89,36 @@ client_budget_bytes_per_sec = 8000
 
 `bandwidth_report` montre ce qui prend de la place.
 
+Un grand sol, un lac ou un son qui porte loin restent connus à proportion de leur taille. Pour garder un objet visible de plus loin, donne-lui le composant `NetReach`, dont la valeur est un rayon en mètres, par exemple `400`.
+
+## Mauvaise connexion
+
+En Wi-Fi ou en 4G, des paquets se perdent. Le retard d'affichage des autres joueurs s'allonge alors un peu, et leur mouvement est prolongé un court instant. En jeu, **F8** affiche l'aller-retour, les pertes et le débit.
+
+La section `[smoothing]` du `.seserver`, ou l'outil `net_smoothing` pendant la partie, change les limites :
+
+```toml
+[smoothing]
+min_delay_ms = 100   # retard sur une bonne connexion
+max_delay_ms = 200   # retard maximal quand elle se dégrade
+extend_ms = 250      # durée du mouvement prolongé
+```
+
+`net_probe` connecte deux joueurs témoins avec les pertes de ton choix, puis compte les sauts et les arrêts visibles.
+
 ## Garder les joueurs et le monde
 
 Avec une base de données PostgreSQL, le serveur retient les joueurs et le monde d'une partie à l'autre. Donne son adresse dans la variable `SE_DATABASE_URL` ou avec l'option `--database`. Sans base, les joueurs ne sont retenus que tant que le serveur tourne.
 
 Un joueur coupé se reconnecte seul et retrouve sa position.
+
+Il garde aussi son inventaire, son argent, ses compétences et ses quêtes. Chaque changement est écrit sur le disque du serveur avant d'être montré, ce qui le protège d'un plantage ou d'une coupure de la base. Pour garder autre chose, modifie les listes, ou demande-le à l'IA (`player_save`) :
+
+```toml
+[player_save]
+keep = ["Inventory", "Wallet", "Skills", "QuestLog"]   # à l'abri dès qu'ils changent
+periodic = ["Job", "CriminalRecord", "Data"]           # une fois par seconde
+```
 
 ## Comptes, file d'attente et discussion
 
@@ -83,6 +134,8 @@ accounts = ["steam"]           # steam ou discord ; absent : pas de compte deman
 Les outils `whitelist_add` et `whitelist_remove` gèrent une liste d'invités, et `list_queue` montre la file.
 
 Le moteur fournit une discussion écrite et une voix de proximité, plus faible quand on s'éloigne. `set_voice_range` et `set_chat_filter` les règlent.
+
+Pour parler, le joueur tient **T** : ceux qui sont autour l'entendent, ou son correspondant pendant un appel. **B** parle à la radio et à son canal (`/radio 101.5`, `/vc nom`). À la manette, c'est le stick gauche enfoncé. Le micro reste fermé le reste du temps. L'écran « Audio » fourni propose aussi l'activation vocale, ou de tout couper. Parler ne marche pas encore sur téléphone, ni dans un navigateur.
 
 ## Combien de joueurs ?
 
@@ -102,6 +155,14 @@ cargo run --release -p server -- --config mon_jeu/assets/serveur.seserver --reso
 
 Puis demande à l'IA les `server_metrics`. Avec `spawn_bots`, elle en ajoute pendant la partie.
 
+Pour savoir si le serveur tient dans la durée, un essai provoque des coupures du réseau, de la base et du serveur, puis écrit `rapport.html`. Il demande une base PostgreSQL et dure 24 heures par défaut ; ici, dix minutes :
+
+```bash
+cargo run --release -p server -- --endurance essai --endurance-seconds 600
+```
+
+L'essai complet de 24 heures avec 1000 bots n'est pas encore validé.
+
 ### Diviser une grande carte
 
 Un fichier `.secluster` découpe la carte en zones, chacune avec son serveur, lancées ensemble par `server --cluster carte.secluster`. Un joueur passe d'une zone à l'autre sans écran de chargement.
@@ -113,7 +174,7 @@ Toutes les zones tournent aujourd'hui dans un seul programme, donc sur une seule
 
 ## Rejoindre un serveur
 
-Le bouton **Build** d'un projet en ligne crée `game`, pour les joueurs, et `serveur`, pour l'hébergement. L'adresse rejointe est dans `game/multijoueur.toml` :
+Le bouton **Exporter → Jeu pour ordinateur** d'un projet en ligne crée `game`, pour les joueurs, et `serveur`, pour l'hébergement. L'adresse rejointe est dans `game/multijoueur.toml` :
 
 ```toml
 version = 1
@@ -121,5 +182,23 @@ connect = "mon-jeu.fr:5000"
 ```
 
 On peut aussi jouer depuis un navigateur : les réglages et les limites sont dans [Plateformes](Plateformes#navigateur).
+
+## Commander les écrans d'un joueur
+
+Un script du serveur ouvre et remplit les écrans `.seui` d'un joueur, sur PC comme dans le navigateur. Les boutons qu'il presse reviennent au serveur :
+
+```lua
+function on_start()
+    net.on("ui.action", "bouton")
+end
+function bouton(data: any, player: number?)
+    if player and data.action == "acheter" then
+        ui.set("hud.pieces", 12, player)
+        ui.open("boutique", false, player)
+    end
+end
+```
+
+Dans un écran, `@joueur.Name` affiche le nom du joueur qui regarde.
 
 **Suite :** [Tutoriel : arène multijoueur](Tutoriel-arene-multijoueur) · [Déployer un serveur](Deployer-un-serveur) · [Administrer un serveur](Administrer-un-serveur)

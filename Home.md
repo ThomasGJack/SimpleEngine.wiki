@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/ThomasGJack/SimpleEngine/main/docs/images/banniere.jpg" alt="SimpleEngine" width="100%"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/ThomasGJack/SimpleEngine/main/assets/branding/png/reseaux/readme_banniere_1600x400.png" alt="SimpleEngine" width="100%"></p>
 
 SimpleEngine est un moteur de jeu 2D et 3D, libre et gratuit. Ce wiki explique comment l'installer, créer un jeu, le mettre en ligne et le vendre. Choisis le parcours qui te ressemble, ou cherche une page dans le menu de droite.
 
@@ -27,9 +27,12 @@ Un mot t'échappe ? Le [glossaire](Glossaire) l'explique. Quelque chose bloque ?
 | partir d'une page blanche | [Créer son jeu de zéro](Creer-son-jeu-de-zero) |
 | construire le décor | [Éditeur](Editeur), [Monde et génération](Monde-et-generation), [Lumière](Lumiere), [Rendu](Rendu-2D-et-3D) |
 | faire bouger et casser des choses | [Physique et matières](Physique-et-matieres), [Eau et liquides](Eau-et-liquides), [Voitures](Voitures-realistes) |
+| construire un véhicule ou partir dans l'espace | [Atelier de véhicules](Atelier-de-vehicules), [Vaisseaux spatiaux](Vaisseaux-spatiaux) |
+| suivre le rythme des saisons | [Saisons et nature](Saisons-et-nature) |
 | peupler le monde | [Personnages](Personnages-et-animation), [PNJ et foules](PNJ-et-foules), [Mini IA](Creer-sa-premiere-mini-IA) |
 | ajouter un inventaire, des quêtes, une économie | [Systèmes de jeu](Systemes-de-jeu) |
 | soigner les menus, le son et les commandes | [Interface](Interface-en-jeu), [Son](Son-et-musique), [Commandes et manettes](Commandes-et-manettes) |
+| le rendre jouable par tous | [Accessibilité](Accessibilite) |
 | raconter ou filmer | [Cinématiques et replays](Cinematiques-et-replays) |
 | jouer avec un casque | [Réalité virtuelle](Realite-virtuelle) |
 

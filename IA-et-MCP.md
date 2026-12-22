@@ -2,7 +2,7 @@
 
 Cette page montre ce qu'une IA sait faire dans SimpleEngine, comment lui demander et comment garder la main sur ton projet. Si ton assistant n'est pas encore branché, commence par [Connecter une IA](Connecter-une-IA).
 
-L'IA utilise plus de 600 outils du moteur, par le protocole MCP. Elle passe par les mêmes commandes que tes clics dans l'éditeur : ce qu'elle crée reste modifiable à la main, et tu peux l'annuler.
+L'IA utilise plus de 700 outils du moteur, par le protocole MCP. Elle passe par les mêmes commandes que tes clics dans l'éditeur : ce qu'elle crée reste modifiable à la main, et tu peux l'annuler.
 
 ## Ce que tu peux demander
 
@@ -13,6 +13,7 @@ Parle normalement. L'assistant cherche lui-même les bons outils avec `find_tool
 | Commencer un jeu | « Crée un jeu de plateforme 2D et montre-moi une capture » | [Ton premier jeu avec l'IA](Premier-jeu-avec-l-IA) |
 | Un jeu de course | « Fais un circuit sur une île avec 8 voitures » | [Jeu de voiture](Tutoriel-jeu-de-voiture) |
 | Un monde | « Une île avec une forêt, un labyrinthe et un donjon sous la montagne » | [Monde et génération](Monde-et-generation) |
+| Une matière | « Mets un mur de briques mouillé sur la façade » | [Créer des matières](Creer-des-matieres) |
 | Des règles de jeu | « Le joueur perd une vie quand il touche les pics » | [Scripts Luau](Scripts-Luau) |
 | Des personnages | « Ajoute un garde qui fait sa ronde et cherche le joueur » | [PNJ et foules](PNJ-et-foules) |
 | Une petite IA dans le jeu | « Entraîne un loup à poursuivre le joueur » | [Première mini IA](Creer-sa-premiere-mini-IA) |
@@ -23,6 +24,10 @@ Parle normalement. L'assistant cherche lui-même les bons outils avec `find_tool
 | Des menus | « Ajoute un menu avec Jouer, Options et Quitter » | [Interface en jeu](Interface-en-jeu) |
 | Jouer à plusieurs | « Lance 200 bots sur le serveur et donne-moi le temps par tick » | [Multijoueur](Multijoueur) |
 | Publier | « Construis le jeu pour Windows » | [Publier et vendre son jeu](Publier-et-vendre-son-jeu) |
+| Des saisons | « Plante un verger et fais passer les saisons » | [Saisons et nature](Saisons-et-nature) |
+| Un engin sur mesure | « Assemble une pelleteuse, puis essaie-la » | [Atelier de véhicules](Atelier-de-vehicules) |
+| Casser une voiture | « Frappe cette voiture de face à 60 km/h, puis répare-la » | [Voitures qui se déforment](Voitures-deformables) |
+| Un vaisseau | « Fais décoller un vaisseau et mets-le en orbite » | [Vaisseaux spatiaux](Vaisseaux-spatiaux) |
 
 La [liste des outils](Outils-MCP) donne tous les noms, classés par sujet.
 

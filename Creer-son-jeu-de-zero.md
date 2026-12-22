@@ -14,7 +14,7 @@ La vue est vide. Une scène est un niveau du jeu : tout ce que tu vas poser y se
 
 ## 2. Poser le décor
 
-1. Clique sur **+ Entité** : un carré blanc apparaît.
+1. Clique sur **Ajouter** : un carré blanc apparaît.
 2. Dans l'inspecteur, à droite, remplace son nom « carré » par « fond » et valide avec Entrée.
 3. Dans **Transform**, mets la position à 0 et 0, et l'échelle à 20 et 11. Fais glisser un nombre, ou clique dessus pour l'écrire.
 4. Dans **Sprite**, clique sur le carré de couleur et choisis un bleu très sombre.
@@ -24,7 +24,7 @@ Une unité vaut un mètre. Le premier nombre va de gauche à droite, le second d
 
 ## 3. Créer le panier
 
-1. **+ Entité**, nom « panier », position 0 et -4, échelle 2 et 0.5, couleur orange.
+1. **Ajouter**, nom « panier », position 0 et -4, échelle 2 et 0.5, couleur orange.
 2. En bas de l'inspecteur, clique sur **Ajouter un script**. L'onglet **Code** s'ouvre avec un script de départ.
 3. Sélectionne tout (**Ctrl+A**), colle ce code à la place, puis clique sur **Enregistrer le script** :
 
@@ -44,13 +44,13 @@ function on_tick(self: number, dt: number)
 end
 ```
 
-4. Clique sur **Play** et déplace le panier avec les flèches. Clique sur **Stop**.
+4. Clique sur **Jouer** et déplace le panier avec les flèches. Clique sur **Arrêter**.
 
 Un script est un petit programme attaché à un objet. Le moteur appelle sa fonction `on_tick` 20 fois par seconde. À chaque fois, celui-ci lit la position du panier, la change un peu et l'écrit.
 
 ## 4. Créer l'étoile
 
-1. **+ Entité**, nom « étoile », position 0 et 5, échelle 0.5 et 0.5, couleur jaune.
+1. **Ajouter**, nom « étoile », position 0 et 5, échelle 0.5 et 0.5, couleur jaune.
 2. **Ajouter un script**, puis remplace le code par celui-ci et enregistre-le :
 
 ```lua
@@ -62,19 +62,9 @@ local TOP: number = 5 -- hauteur de départ
 local GROUND: number = -5 -- hauteur du sol
 local LIMIT: number = 9 -- elle tombe entre -9 et 9
 
--- Cherche l'objet qui porte ce nom dans la hiérarchie.
-local function find(name: string): number?
-    for _, id in world.query("Name") do
-        if entity.get(id, "Name") == name then
-            return id
-        end
-    end
-    return nil
-end
-
 -- Ajoute des points et met à jour le texte. Le score est rangé dans l'objet « score ».
 local function add_points(amount: number)
-    local score = find("score")
+    local score = world.find("score")
     if score == nil then
         return
     end
@@ -92,7 +82,7 @@ function on_tick(self: number, dt: number)
     star[2] -= SPEED * dt
 
     local caught = false
-    local basket = find("panier")
+    local basket = world.find("panier")
     if basket ~= nil then
         local p = entity.get(basket, "Transform").translation
         caught = math.abs(star[1] - p[1]) < 1.3 and math.abs(star[2] - p[2]) < 0.6
@@ -110,10 +100,10 @@ end
 
 ## 5. Afficher le score
 
-1. À côté de **+ Entité**, ouvre **Autre** et choisis **Texte à l'écran**.
+1. À côté de **Ajouter**, ouvre **Autres** et choisis **Texte à l'écran**.
 2. Nomme-le « score ». Le script de l'étoile cherche un objet de ce nom exact.
 3. Dans **UiLabel**, remplace « Bonjour » par « Score : 0 », puis clique sur **Appliquer**.
-4. **Play** : attrape l'étoile, le score monte.
+4. **Jouer** : attrape l'étoile, le score monte.
 
 ## 6. Rendre le jeu plus difficile
 
@@ -124,7 +114,7 @@ end
 ## 7. Enregistrer et compiler
 
 1. **Ctrl+S** enregistre la scène.
-2. **Build** prépare le jeu pour qu'il tourne sans l'éditeur. Quand la console annonce la fin, choisis **Ouvrir le dossier du jeu** dans le menu **Fichier**.
+2. **Exporter → Jeu pour ordinateur** prépare le jeu pour qu'il tourne sans l'éditeur. Quand la console annonce la fin, choisis **Ouvrir le dossier du jeu** dans le menu **Fichier**.
 3. Double-clique sur le programme pour jouer. Pour le partager, envoie le dossier `game` entier.
 
 ## 8. Pour aller plus loin

@@ -20,11 +20,15 @@
 
 **Créer**
 - [L'éditeur](Editeur)
+- [Créer des matières](Creer-des-matieres)
 - [Rendu](Rendu-2D-et-3D) · [Lumière](Lumiere)
 - [Monde et génération](Monde-et-generation)
 - [Physique et matières](Physique-et-matieres)
 - [Eau et liquides](Eau-et-liquides)
-- [Voitures](Voitures-realistes)
+- [Saisons et nature](Saisons-et-nature)
+- [Voitures](Voitures-realistes) · [Déformation](Voitures-deformables)
+- [Atelier de véhicules](Atelier-de-vehicules)
+- [Vaisseaux spatiaux](Vaisseaux-spatiaux)
 - [Personnages](Personnages-et-animation)
 - [PNJ et foules](PNJ-et-foules)
 - [Mini IA](Creer-sa-premiere-mini-IA)
@@ -33,6 +37,7 @@
 - [Interface en jeu](Interface-en-jeu)
 - [Commandes et manettes](Commandes-et-manettes)
 - [Cinématiques et replays](Cinematiques-et-replays)
+- [Accessibilité](Accessibilite)
 - [Réalité virtuelle](Realite-virtuelle)
 
 **Avec une IA**

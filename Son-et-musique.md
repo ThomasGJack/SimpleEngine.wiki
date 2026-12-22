@@ -89,7 +89,7 @@ Sans rien régler, la musique et l'ambiance baissent quand quelqu'un parle, et u
 ```lua
 audio.set_mix("pause", 0.3)        -- en 0,3 s ; aussi : game, menu, cinematic
 audio.set_mix(nil)                 -- retour au mixage par défaut
-audio.set_volume("music", 0.5)     -- pour un curseur d'options
+audio.set_volume("music", 0.5)     -- les curseurs de l'écran d'options livré le font déjà
 ```
 
 Tes bus et tes mixages vont dans `assets/audio/mixer.toml`. Tu peux l'écrire à la main ou dire « ajoute un volume à part pour les pas » :
@@ -115,6 +115,7 @@ volumes = { ambience = 0.3 }
 - Une réplique enregistrée se joue sur le bus `voice` : `audio.play("voice", "audio/ana.ogg")`.
 - `generate_voice` produit un babillage de jeu vidéo, pas une voix humaine.
 - `lipsync_say` fait bouger la bouche sur le son. Voir [Personnages et animation](Personnages-et-animation).
+- `ui.subtitle("Le port est fermé.", "Ana")` affiche le sous-titre.
 
 ## Limites
 

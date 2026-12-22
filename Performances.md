@@ -89,6 +89,14 @@ Cette puce a ses limites : 10 à 18 FPS dans la ville de nuit aux 1 000 lumière
 
 Mettre un serveur en ligne avec Docker prend 13 s quand l'image est déjà construite, et environ 2 minutes après un changement du code du moteur (`crates/editor/tests/deploy_docker.rs`).
 
+## Systèmes récents
+
+| Situation | Résultat | Test |
+|---|---|---|
+| 10 000 appareils électriques | 0,09 ms par tick | `crates/electric/tests/criterion.rs` |
+| Une ville inondée | 1,3 ms par tick en moyenne | `ville_inondee.rs` |
+| Interface en jeu animée | 0,37 ms par image | `interface_vivante.rs` |
+
 ## Mesurer ton jeu
 
 **Dans l'éditeur,** ouvre le panneau **Profileur**, clique sur **Démarrer la mesure**, joue, puis sur **Arrêter la mesure**. Tu vois ce qui prend du temps.
