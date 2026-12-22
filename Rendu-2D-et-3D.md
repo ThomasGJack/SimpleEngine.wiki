@@ -1,96 +1,149 @@
 # Rendu 2D et 3D
 
-Le rendu de SimpleEngine repose sur **wgpu** (Vulkan et DirectX 12 sous Windows, Vulkan sous Linux). Il fonctionne sur un GPU intégré récent : la forêt d'un million d'arbres tourne à plus de 60 images par seconde sur une Radeon 780M.
+Le rendu, c'est tout ce qui transforme ta scène en image. Après cette page, tu sauras afficher des sprites et des modèles, changer leur matière, donner un style à ton jeu et régler la qualité selon la machine du joueur.
 
-## 2D
+<p align="center"><img src="https://raw.githubusercontent.com/wiki/ThomasGJack/SimpleEngine/images/foret-sylve.jpg" alt="Forêt de feuillus en 3D, avec la lumière du ciel entre les arbres" width="760"></p>
 
-- Sprites dessinés **par lots** (des milliers en un seul appel au GPU).
-- Filtrage par projet ou par asset : `nearest` (pixel art net) ou `linear` (HD lissé), mélangeables.
-- **Tilemaps**, **lumières et ombres 2D**, mode **2.5D** (décor 3D vu de dessus avec des sprites).
-- Éditeur **pixel art** intégré (`.sesprite`, `.seanim`, `.sepalette`), import Aseprite.
+## Un jeu en 2D
 
-## 3D
+Une image posée dans la scène s'appelle un **sprite**. Glisse un PNG du panneau **Assets** dans la vue, ou dis à l'IA : « crée un donjon en 2D avec des torches ».
 
-- Modèles **`.glb`** (export direct de Blender), matériaux **PBR**, squelettes animés.
-- Pipeline **HDR** : bloom, tonemapping, étalonnage des couleurs (LUT), préréglages.
-- **Ombres** en cascades, éclairage global par sondes, reflets, cycle jour/nuit.
-- **Géométrie massive** instanciée et niveaux de détail : forêts, foules, villes.
-- **Ciel** physique, saisons, 6 météos (clair, nuageux, brouillard, pluie, neige, orage), eau.
-- **Styles** : réaliste, toon, peint, PS1.
-- Shaders **WGSL** validés hors GPU par `naga` : l'IA peut écrire un shader et vérifier qu'il compile.
-- Upscaling pour les petites cartes graphiques : **temporel** (TAAU maison, le plus fidèle) ou FSR 1.
-
-### Fumée, feu et explosions
-
-Un feu se décrit par sa puissance, une explosion par sa masse de combustible ; le moteur simule le gaz chaud, l'oxygène, la suie et la lumière. Dites à l'IA « ajoute un feu de camp devant la maison » ou « une explosion avec des étincelles toutes les 8 secondes », ou utilisez les boutons de l'onglet **Particules**.
-
-- Les flammes éclairent la scène et la fumée, avec des ombres.
-- La fumée contourne les murs et suit le vent de l'`Environment`.
-- Les étincelles rebondissent sur le sol, le terrain et les objets.
-- Une torche tenue en main laisse sa fumée derrière elle.
-
-| `SmokeFire` | Rôle | Repères |
+| Besoin | Composant | Outil MCP |
 |---|---|---|
-| `power` | puissance du feu (kW) | torche 5, feu de camp 100, voiture 4000 |
-| `burst` | combustible brûlé d'un coup (kg) | grenade 0,15, bidon d'essence 5 |
-| `smoke` | fumée sans feu (g/s) | fumigène 2,5 |
-| `soot` | suie du feu (fumée noire) | bois 0,015, pneu 0,1 |
-| `duration`, `repeat` | durée et répétition (s) | 0 = sans fin, une seule fois |
+| Une image | `Sprite` | `create_entity`, `place_assets` |
+| Un décor en cases (carrées, isométriques ou hexagonales) | `Tilemap` | `tilemap_create`, `tilemap_paint` |
+| Une carte dessinée avec le logiciel Tiled | `Tilemap` | `tilemap_import_tmx` |
+| Une torche, un projecteur | `Light2d` | `light_add` avec `kind: "2d"` |
+| La pénombre générale | `Lighting2d` | `set_component` |
+| Un mur qui fait de l'ombre | `Occluder2d` | `set_component` |
+| Du relief sur un sprite éclairé | `SpriteNormal` | `sprite_normal_map` |
+| Un fond qui défile moins vite | `ParallaxLayer` | `set_component` |
+| De la pluie ou de la neige | `Weather2d` | `set_component` |
 
-Côté IA : `fire_create`, `fire_set`, `fire_measure` (image et mesures à l'âge voulu, sans lancer le jeu). Huit effets simulés au plus par image, les plus proches de la caméra ; pour des dizaines de petits effets, préférer `effect_from_text`. Scène d'exemple : `scenes/explosion_nuit.sescene`.
+<p align="center"><img src="https://raw.githubusercontent.com/ThomasGJack/SimpleEngine/main/docs/images/2d_donjon.jpg" alt="Donjon en 2D vu de dessus, éclairé par trois torches et un projecteur bleu" width="760"></p>
 
-### Image finale : mouvement, couleurs, HDR
+*La scène `scenes/donjon_2d.sescene` du moteur : trois torches, un projecteur et des caisses qui font de l'ombre.*
 
-- **Mouvement net** : l'anticrénelage temporel suit chaque objet. Rien à régler : une voiture qui passe ne laisse pas de traînée. Le flou de mouvement (`motion_blur`) suit la caméra et les objets.
-- **Ambiances toutes prêtes** : `apply_color_look` avec `cinema`, `warm`, `cold`, `vivid`, `noir`, `night`, `vintage`, `horror` ou `neutral`, et `strength` (0 à 1) pour doser.
-- **Réglage fin** : effet `color_grading`, avec une couleur pour les ombres (`shadows`), les tons moyens (`midtones`) et les hautes lumières (`highlights`), `vibrance` et `hue`, en plus du contraste, de la saturation, de la température et d'une LUT.
-- **Sortie HDR** : `set_hdr_output {"mode": "auto"}` l'active si l'écran est en mode HDR ; `get_hdr_output` dit si elle marche, et sinon pourquoi. Elle est coupée par défaut, car elle n'a pas encore été vérifiée sur un écran HDR réel.
+Une torche se décrit ainsi :
 
-### Une logique lourde ne fige plus l'image
+```json
+{
+  "components": {
+    "Name": "torche",
+    "Transform": { "translation": [2, 3] },
+    "Light2d": { "color": [1.0, 0.62, 0.3], "radius": 7.5, "intensity": 1.6 }
+  }
+}
+```
 
-Quand un calcul de jeu prend trop de temps, le rendu continue sur son propre fil et complète le mouvement entre deux ticks. Rien à régler. Pour comparer : `set_frame_pacing {"render_thread": false}`, et `--tick-cost 40` au lancement du client pour simuler des ticks de 40 ms (`--logic-cost 40` avec `--connect`, où le même mécanisme couvre une réception ou une prédiction trop longue). `get_render_profile` donne le nombre d'images montrées pendant les ticks et le retard d'affichage. Dans le navigateur, tout reste sur un seul fil.
+Pour du pixel art net, écris `filter = "nearest"` dans le fichier `.seproj` ; `"linear"` lisse les images HD. Chaque image peut avoir son propre réglage. L'onglet **Pixel art** dessine et anime tes sprites, et `import_asset` convertit les fichiers Aseprite et Photoshop. Le composant `PixelStyle` ajoute un contour ou échange des couleurs, par exemple pour une équipe rouge et une équipe bleue.
 
-### Ray tracing matériel (« Rayons »)
+Un décor 3D peut aussi accueillir des images qui font face à la caméra, avec le composant `Billboard`. La scène `scenes/village_25d.sescene` en est un exemple.
 
-Sur une carte qui le permet (NVIDIA RTX, AMD Radeon RX 6000 et plus, Intel Arc, avec un pilote Vulkan ou DirectX 12 récent), le moteur trace des rayons pour :
+## Un jeu en 3D
 
-- les **ombres douces** du soleil (pénombre réglable par la taille du soleil) ;
-- les **reflets** : sols mouillés, métaux, vitres reflètent aussi ce qui est hors de l'écran ;
-- l'**occlusion ambiante** : coins, pieds des murs et dessous des objets s'assombrissent ;
-- un mode **path tracing** « référence » : toute l'image est tracée et s'affine tant que la caméra ne bouge pas.
+Le moteur lit les modèles `.glb`, le format que Blender exporte directement. Glisse le fichier depuis **Assets**, ou utilise une forme intégrée comme `@cube`, `@sphere`, `@arbre` ou un des meubles.
 
-Un **débruiteur** (accumulation dans le temps + filtre qui respecte les bords) lisse le résultat. Les préréglages **haut** et **ultra** l'activent tout seuls. Sur une carte sans ray tracing (ou avec `SE_RAYTRACING=off`), rien ne casse : le moteur garde ses ombres en carte, son SSAO et son SSR, et l'outil MCP `get_ray_tracing` explique pourquoi.
+| Besoin | Composant | Outil MCP |
+|---|---|---|
+| Un modèle | `Model3d` | `place_assets`, `inspect_model` |
+| Sa couleur et sa matière | `Material3d` | `material_from_text`, `material_set` |
+| La caméra du jeu | `Camera3d` | `create_entity` |
+| Des milliers d'arbres ou de rochers identiques | `ScatterField` | `create_entity` |
+| Un modèle très détaillé, allégé tout seul au loin (« Maille ») | `Maille` | `create_entity` |
 
-Côté IA : `set_raytracing` (`auto`, `off`, `shadows`, `full`, `path_tracing`), `set_render_effect` avec l'effet `ray_tracing` pour les réglages fins, `get_ray_tracing` pour l'état. Banc d'essai : `cargo run --release -p se_render --example rayons`.
+La lumière a sa propre page : [Lumière](Lumiere).
 
-## Performance des scènes chargées (Tamis)
+## Les matériaux
 
-- Chaque vue ne dessine que ce qu'elle voit : la caméra, chaque cascade d'ombre, chaque face de lumière et de sonde trient les objets (grille au sol, pyramide de vue). Les objets plus petits qu'un pixel sont écartés. Réglage `culling` (`enabled`, `min_screen_px`, `shadow_min_texels`) dans `RenderSettings`, ou par MCP : `set_render_effect {"effect": "culling", ...}`.
-- **Objets cachés non dessinés** (occlusion Hi-Z) : les plus gros objets à l'écran (immeubles, murs, sol) sont d'abord dessinés en profondeur seule ; le GPU compare ensuite la boîte de chaque objet à cette profondeur et ne dessine que ceux qui dépassent. Dans une rue, les objets derrière les façades ne coûtent plus rien. Le test est fait sur l'image en cours : pas d'objet qui apparaît en retard quand la caméra tourne. Réglage `culling.occlusion` (actif par défaut, sur les GPU qui savent faire le calcul et le dessin indirect).
-- **Profil de l'image** : temps GPU de chaque passe, temps CPU par étape, objets dessinés et écartés. L'IA le lit avec `get_render_profile` après un `screenshot` pour savoir ce qui coûte dans une scène lente.
-- Banc d'essai : `cargo run --release -p se_render --example tamis -- --scene ville` (50 000 objets ; `--no-cull` ou `--no-occlusion` pour comparer, `--capture` pour mesurer des captures isolées).
-- **Post-traitement allégé** (phase 96) : SSAO et reflets en espace écran calculés en demi-résolution (`half_res_effects`, actif sauf en ultra), dernière passe écrite directement à l'écran (une passe plein écran de moins), temps de chaque passe du post-traitement dans le profil.
-- **Upscaling temporel** (phase 96) : la scène est rendue plus petite (67 % ou 50 % par axe) et la TAA accumule les images décalées pour rendre l'image à la taille de l'écran. Plus net que FSR 1 au même rapport. Par MCP : `set_upscaling {"upscaler": "temporal", "render_scale": 0.67}` ; dans les réglages : `anti_aliasing = "taa"` et `render_scale` < 1. Banc : `--example tamis -- --taau 0.67`.
-- Anticrénelage par défaut : FXAA en bas, SMAA en moyen, TAA en haut et ultra. Le VRS (ombrage à taux variable) n'est pas encore exposé par wgpu : il viendra quand wgpu le proposera.
-- **Ombres en cache** (phase 95) : une carte d'ombre n'est redessinée que si quelque chose a bougé dedans. Les cascades lointaines restent fixes quand la caméra bouge un peu et sont redessinées une image sur `far_cascade_interval` ; les faces des lumières ponctuelles sont redessinées par priorité (`point_faces_per_frame` par image, 0 = sans limite). `set_render_effect {"effect": "shadows", "cache": false}` pour comparer ; le profil compte les cartes redessinées, gardées et différées.
-- **Niveaux de détail automatiques** : chaque modèle statique reçoit au chargement des versions simplifiées. Chaque vue prend la plus simple qui reste à moins d'un pixel d'écart (`lod_error_px`), les ombres tolèrent davantage (`shadow_lod_scale`). Rien à faire côté jeu.
-- **HLOD** : au-delà de `hlod_distance` (250 m en moyen), les objets immobiles d'un carré de 64 m sont fusionnés en un seul maillage. Un objet qui bouge fait repasser son carré en objets séparés. `hlod_distance = 0` coupe la fusion.
-- **Mémoire vidéo sous budget** (phase 94) : réglage `streaming` (`budget_mb`, `upload_mb` envoyés par image, `keep_seconds`, `prefetch_m`). Les modèles non vus sont déchargés quand le budget serait dépassé, puis renvoyés à l'approche ; les textures sont envoyées à la résolution utile selon la taille à l'écran. Une copie de chaque modèle reste en mémoire vive (compter environ 1,3 fois la taille des textures). Banc : `--example tamis -- --scene vram --budget 1024`.
-- **Budget de temps** (phase 94) : réglage `budget` (`enabled`, `target_ms`, `min_render_scale`) ; la qualité baisse d'un palier quand l'image dépasse le temps visé, et remonte quand il y a de la marge. Les animations et particules au-delà de `far_update_m` (40 m) sont mises à jour moins souvent.
-- Attention aux mesures : une capture isolée (`screenshot`) recalcule tout l'éclairage global à chaque fois, elle est bien plus lente qu'une image en jeu.
+Décris la matière et l'IA la fabrique : « métal rouillé », « verre bleu », « bois foncé ciré », « lave lumineuse ». Elle appelle `material_from_text`, puis `material_set` pour retoucher une valeur.
 
-## Monde ouvert
+```json
+"Material3d": { "base_color": [0.8, 0.1, 0.1, 1], "metallic": 1, "roughness": 0.2 }
+```
 
-- **Terrain** sculptable avec grottes, **streaming** par tuiles autour du joueur.
-- **Peuplement** automatique (végétation, villes, rues) et **navigation** des PNJ.
-- **Construction** par les joueurs (murs, meubles, cultures), **véhicules**.
+`metallic` va de 0 (plastique, bois, pierre) à 1 (métal). `roughness` va de 0 (miroir) à 1 (mat). `emissive` donne à l'objet sa propre couleur lumineuse.
 
-## Personnages
+Un matériau peut porter jusqu'à quatre couches, grâce à **Alliage** : peinture, vernis, rouille, poussière, neige, peinture écaillée, eau, boue. Écris par exemple « rouge vernie, rouillée sur le bas, couverte de poussière » dans l'onglet **Alliage**, ou demande-le à l'IA (`layered_material_from_text`).
 
-- Animation avancée : graphes d'animation, IK (pieds qui suivent les marches), retargeting, émotes.
-- **Créateur de personnage**, vêtements et **tissu** (cape) simulés.
-- **Foules** de 1000 personnages animés, **ragdoll actif** (le personnage se rattrape en tombant).
+`Material3d` ne change que l'aspect. Pour qu'une caisse en chêne ait aussi le poids, le frottement et le bruit du chêne, vois [Physique et matières](Physique-et-matieres).
 
-## Captures
+Besoin d'un effet unique ? L'IA écrit un **shader**, un petit programme qui calcule la surface sur la carte graphique, avec `write_shader`. `check_shader` le vérifie avant de l'utiliser.
 
-Toute vue peut être capturée en PNG (`screenshot` via MCP), y compris sans fenêtre (`--headless`) : c'est ainsi que l'IA vérifie ce qu'elle a construit.
+## La transparence
+
+Vitres, bouteilles et fumée se croisent sans défaut d'ordre : le moteur trie la transparence pixel par pixel (technologie **Vitrail**). Pour du verre, choisis `"shading": "glass"` et règle `opacity`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/wiki/ThomasGJack/SimpleEngine/images/transparence.jpg" alt="Des centaines de plaques de verre colorées qui se croisent" width="560"></p>
+
+En qualité basse, une méthode plus rapide mais approchée prend le relais. `set_render_effect` avec l'effet `transparency` permet de choisir (`exact` ou `weighted`).
+
+## Donner un style
+
+| Envie | Phrase à l'IA | Outil |
+|---|---|---|
+| Changer toute l'image | « passe le jeu en dessin animé » | `set_render_style` : `realistic`, `toon`, `ps1`, `painted` |
+| Styliser un seul objet | « dessine la voiture à l'encre » | `set_object_style` : `toon`, `hatching`, `watercolor`, `ink`, `ps1`, `painted` |
+| Changer l'ambiance des couleurs | « une ambiance de film d'horreur » | `apply_color_look` : `cinema`, `warm`, `cold`, `vivid`, `noir`, `night`, `vintage`, `horror`, `neutral` |
+
+<p align="center"><img src="https://raw.githubusercontent.com/wiki/ThomasGJack/SimpleEngine/images/styles.jpg" alt="La même scène en dessin animé, en hachures, en aquarelle et à l'encre" width="760"></p>
+
+`strength`, de 0 à 1, dose l'ambiance de couleurs. L'effet `color_grading` règle ensuite les ombres, les tons moyens et les hautes lumières séparément.
+
+## L'heure, le ciel et la météo
+
+Le composant `Environment` donne à une scène 3D un ciel, une heure, une météo et une saison. Dis « il est 18 h et il pleut ».
+
+| Outil | Ce qu'il règle |
+|---|---|
+| `set_time_of_day` | `hour` de 0 à 24 ; `day_length` : durée d'une journée en secondes réelles, 0 pour figer l'heure |
+| `set_weather` | `clear`, `cloudy`, `rain`, `storm`, `fog`, `snow` |
+| `set_season` | `spring`, `summer`, `autumn`, `winter` : couleur des feuilles et hauteur du soleil |
+
+```json
+"Environment": { "time_of_day": 16.5, "day_length": 0, "wind": [4, 1] }
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/ThomasGJack/SimpleEngine/main/docs/images/rendu_meteo.jpg" alt="Le même lac par beau temps, sous la pluie, dans le brouillard, sous la neige et la nuit" width="760"></p>
+
+## Les effets de particules
+
+« Un feu magique bleu », « une fontaine », « des étincelles » : `effect_from_text` crée l'effet, et l'onglet **Particules** le règle. Ces effets sont légers et tu peux en mettre beaucoup. Pour un feu ou une explosion simulés, avec une vraie fumée, vois [Physique et matières](Physique-et-matieres).
+
+## Choisir la qualité
+
+`set_render_quality` applique un préréglage. En `auto`, une puce graphique intégrée reçoit `low` et une carte dédiée `high`.
+
+| | `low` | `medium` | `high` | `ultra` |
+|---|---|---|---|---|
+| Pour | puce intégrée | carte modeste | carte dédiée | carte récente haut de gamme |
+| Lumière qui rebondit | uniforme | Lueur | Lueur, plus fine | Lueur, la plus fine |
+| Ray tracing, si la carte le permet | non | non | oui | oui, en pleine résolution |
+| Ombres du soleil | jusqu'à 40 m | réglage de base | jusqu'à 80 m | jusqu'à 120 m |
+| Bords lissés | FXAA | SMAA | TAA | TAA et MSAA |
+
+Un préréglage se nuance effet par effet, avec `set_render_effect` ou dans le composant `RenderSettings` :
+
+```json
+"RenderSettings": { "quality": "medium", "bloom": { "intensity": 0.3 } }
+```
+
+Si le jeu rame, `set_upscaling` calcule une image plus petite puis l'agrandit :
+
+```json
+{ "upscaler": "temporal", "render_scale": 0.67 }
+```
+
+L'agrandissement `temporal` est le plus fidèle, `fsr` le plus simple. `target_fps` ajuste la taille tout seul pour tenir une cadence. `get_render_profile` dit ensuite quelle étape coûte le plus. La page [Performances](Performances) explique comment lire ces mesures.
+
+## Vérifier l'image
+
+`screenshot` enregistre la vue en PNG, même sans fenêtre. C'est ainsi que l'IA contrôle ce qu'elle vient de construire. Demande-lui de regarder avant de te rendre la main : « prends une capture et vérifie que la porte est bien éclairée ».
+
+## Limites
+
+- La sortie HDR (`set_hdr_output`) existe, mais elle est coupée par défaut : elle n'a pas encore été vérifiée sur un vrai écran HDR.
+- Une grande scène très détaillée dépasse une puce graphique intégrée. Sur une Radeon 780M, 200 000 objets détaillés tournent entre 2 et 6 images par seconde.
+- `Maille` a besoin d'une carte récente. Pour une forêt (`ScatterField` avec `"maille": true`), le moteur revient seul à des arbres simplifiés si elle manque.
+
+**Suite :** [Lumière](Lumiere) · [Monde et génération](Monde-et-generation) · [Personnages et animation](Personnages-et-animation)
