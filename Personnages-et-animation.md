@@ -56,7 +56,19 @@ cargo run -p client --example character_creator
 
 ## Marcher, courir, s'arrêter
 
-Deux méthodes, selon ce que tu veux contrôler.
+Trois méthodes, selon ce que tu veux contrôler.
+
+**Marche réaliste** (`Stride`) est le plus simple. Ajoute ce composant, déplace l'entité comme tu veux : les pieds se posent où il faut, sans glisser, sur le plat, en virage, en pente et dans un escalier. La foulée s'adapte à la vitesse et à la taille. Le modèle n'a besoin d'aucune animation, seulement d'un squelette humain (celui de Mixamo convient, même s'il regarde de l'autre côté : il est retourné tout seul).
+
+```lua
+function on_start(self)
+    anim.stride(self)
+end
+```
+
+Pour savoir si un personnage marche bien, demande-le : « ce personnage marche-t-il bien ? ». L'IA appelle `gait_check`, te donne les mesures à côté de celles d'une vraie personne, ce qui cloche et une image. En jeu, `anim.gait(self)` mesure ce qu'il fait vraiment.
+
+Pour que le déplacement ait lui aussi du poids, règle `motion` sur `realistic` dans **Déplacement du personnage** (`CharacterController`) : élan, arrêt en plusieurs pas, ralentissement avant un virage serré.
 
 **Un graphe d'animation** (`.seanimgraph`) mélange les clips d'après un nombre que donne ton script. Le graphe fourni, `anim/locomotion.seanimgraph`, passe du repos à la marche puis à la course quand `vitesse` augmente :
 
@@ -75,7 +87,7 @@ L'IA crée et modifie ces graphes avec `anim_graph_create` et `anim_graph_set`.
 
 **Allure** cherche à chaque instant, dans les clips du modèle, la pose qui convient le mieux à la vitesse demandée. Les départs, les virages et les arrêts s'enchaînent sans que tu décrives les transitions. Demande « fais marcher ce personnage avec Allure à 1,2 m/s » (`allure_move`). La qualité dépend des clips présents dans le modèle : s'il n'y a ni marche ni course, Allure n'a rien à choisir.
 
-Dans les deux cas, `anim_foot_ik` pose les pieds sur le sol réel, marche par marche.
+Avec un graphe ou Allure, `anim_foot_ik` pose les pieds sur le sol réel, marche par marche.
 
 <p align="center"><img src="https://raw.githubusercontent.com/wiki/ThomasGJack/SimpleEngine/images/personnage-escalier.jpg" alt="Un personnage monte un escalier, chaque pied posé sur sa marche" width="760"></p>
 
@@ -155,9 +167,53 @@ end
 
 L'IA dispose de `ragdoll_push`, `ragdoll_trip` (un croc-en-jambe) et `ragdoll_settings` : tonus du corps, temps au sol, masse en kilogrammes.
 
+## Chair et muscles
+
+La peau d'un personnage ne suit plus ses os comme une coque : elle s'écrase au contact, ballotte et reprend sa forme en moins d'une seconde. Il n'y a rien à activer. La chair d'un modèle importé est estimée d'après sa peau et son squelette.
+
+Demande à l'IA : « fais tomber ce personnage dans l'escalier et montre ses muscles ». Elle monte la scène, la joue et te donne les mesures avec une image.
+
+| Outil | Ce qu'il fait |
+|---|---|
+| `body_fall` | Lance une des sept chutes : `trip`, `push`, `faint`, `stairs`, `flat`, `jump_roll`, `slope` |
+| `body_flesh` | Règle la corpulence, la fermeté, le tonus et la masse |
+| `body_study` | Montre la peau, les muscles, les os, la carte de déformation ou l'intérieur |
+| `body_measure` | Donne la force au sol, la vitesse du bassin, l'écrasement et la tension des muscles |
+| `body_views` | Prend plusieurs vues du même instant, côte à côte |
+| `body_film` | Filme au ralenti |
+
+En Luau :
+
+```lua
+body.set(self, { corpulence = 1.5, firmness = 0.8 })
+body.fall(self, "stairs")
+```
+
+Dans l'éditeur, la section **Corps** de l'inspecteur a les mêmes réglages et un bouton par chute.
+
+La chute est décidée par le serveur ; la chair est calculée par chaque joueur, sans rien de plus sur le réseau. Elle s'allège avec la distance.
+
+## Habiller un personnage
+
+« Mets-lui un t-shirt ample et une veste, et fais-le courir » suffit. Le moteur taille les vêtements sur le corps, puis calcule leur tissu : il tombe, se plisse, flotte avec la course et le vent, et ne traverse pas la peau.
+
+- **Vêtements :** short, pantalon, jupe, t-shirt, chemise, robe, pull, veste, blouson, cape. Ils se portent en couches, le t-shirt sous la veste.
+- **Étoffes :** jersey, toile, polyester, laine, cuir, soie, avec leur vraie masse et leur vraie souplesse. Ampleur, longueur, couleur, raideur et poids se règlent pièce par pièce.
+- **Outils :** `clothes_dress`, `clothes_remove`, `clothes_state`, `clothes_catalog`.
+- **Dans l'éditeur :** sélectionne le personnage, puis **Mettre un vêtement** dans l'inspecteur. Les boutons **Immobile**, **Marcher** et **Courir** lancent un essayage ; **Arrêter** rend la scène comme avant.
+
+En Luau :
+
+```lua
+clothes.wear({ id = self, pieces = { "short", { garment = "tshirt", ease = 1.5 } } })
+clothes.remove({ id = self, garments = { "short" } })
+```
+
+Il faut un corps humain avec un squelette. Chaque joueur calcule le tissu chez lui, plus grossièrement au loin et plus du tout quand rien ne bouge. Une main peut traverser une cape, et la veste n'a pas d'ouverture devant.
+
 ## Vêtements, bouche et visage
 
-- **Tissu.** « Fais bouger sa cape » simule le vêtement (`cloth_attach`, puis `cloth_set_params` pour le poids ou la raideur). C'est un effet visuel : chaque joueur le calcule chez lui.
+- **Tissu des pièces du catalogue.** « Fais bouger sa cape » simule une pièce déjà modelée (`cloth_attach`, puis `cloth_set_params` pour le poids ou la raideur). C'est un effet visuel : chaque joueur le calcule chez lui.
 - **Vent.** Une cape et des cheveux longs se soulèvent avec le vent de la scène.
 - **Bouche.** `lipsync_say` fait articuler une phrase en français, ou suit un fichier son.
 - **Visage.** Miroir transforme une vidéo de visage en animation, sur ta machine et sans rien envoyer : `mirror_from_video` attend un dossier d'images PNG numérotées, `mirror_from_voice` se contente d'un enregistrement. `mirror_apply` joue le résultat (`.seface`) sur un personnage.

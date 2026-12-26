@@ -56,6 +56,8 @@ Le moteur lit les modèles `.glb`, le format que Blender exporte directement. Gl
 
 Un modèle Blender garde toutes ses images : couleur, relief, rugosité et métal, occlusion, émission, couleurs de sommets, vernis, verre et découpe. Branche-les sur le nœud *Principled BSDF*, puis exporte en *glTF Binary*. Ce qui n'est pas affiché (velouté, irisation, images du vernis) est signalé dans la console, et l'IA le voit avec `inspect_model`.
 
+Un sol ou un mur peut aussi avoir un [vrai creux](Creer-des-matieres#du-vrai-creux) entre ses pierres.
+
 La lumière a sa propre page : [Lumière](Lumiere).
 
 ## Les matériaux
@@ -120,11 +122,22 @@ On voit l'averse arriver de loin. Elle arrose un endroit puis un autre, au même
 
 | Outil | Rôle |
 |---|---|
+| `make_it_rain` | Toute la scène d'un coup : tonnerre au loin, vent, pluie, éclaircie, route qui sèche |
+| `rain_trial` | Tableau mesuré : eau au sol, adhérence, distance d'arrêt et séchage |
 | `add_weather` | Averse (`shower`), orage (`storm`) ou front (`front`) : départ, arrivée, vitesse, pluie, éclairs |
 | `set_sky` | Part de chaque sorte de nuages, température, humidité ; `speed: 60` fait passer une heure de ciel en une minute |
 | `get_sky` | Les nuages en cours, et le temps qu'il fait en un lieu |
 | `sky_forecast` | Quand il pleuvra à chaque endroit et où tomberont les prochains éclairs, sans lancer le jeu |
 | `remove_weather` | Retirer un phénomène |
+
+### La pluie
+
+Dis « fais pleuvoir », ou clique sur **Faire pleuvoir** ou **Faire venir un orage** dans l'inspecteur de l'environnement, puis lance le jeu. La pluie arrive au bout d'une minute et demie, après le vent.
+
+- **Flaques :** l'eau va dans les creux du décor. Pour en avoir une, creuse le sol de quelques centimètres.
+- **Séchage :** il suit la température, le vent et le soleil, et prend en général une heure. `set_sky` avec `speed: 20` le montre en trois minutes.
+- **Vitres :** toute matière `glass` qui voit le ciel reçoit des gouttes ; elle s'embue par temps froid et humide.
+- **Son :** il change sous un toit et dans une voiture, sans réglage.
 
 Une scène existante garde son ciel simple jusqu'au premier `set_sky` ou `add_weather`. La scène `scenes/orage.sescene` montre le résultat.
 
@@ -178,6 +191,33 @@ L'agrandissement `temporal` est le plus fidèle, `fsr` le plus simple. `target_f
 - **Menu d'options sans script** : un écran dont les réglages s'appellent `options.camera.shake`, `fov`, `motion_blur`, `crash`, `sensitivity` et `invert_y` règle la caméra du joueur.
 - **Vue intérieure** : par défaut, sa propre voiture n'y est pas dessinée, car les vitres d'un modèle sont opaques. Si le tien a un habitacle et un pare-brise ouvert, mets `cabin` à `true`.
 - Un script qui prend la caméra (`camera.place`, `camera.follow`) garde la main.
+
+### Appareil photo
+
+Choisis une caméra 3D : la section **Appareil photo** de l'inspecteur propose quatre boutons.
+
+| Bouton | Ce qu'il donne |
+|---|---|
+| **Jeu** | Image nette partout, bien exposée de jour comme de nuit |
+| **Portrait** | 85 mm à f/1,8 : sujet net, fond flou |
+| **Paysage** | 24 mm à f/11 : grand-angle, net du premier plan à l'horizon |
+| **Cinéma** | Objectif anamorphique, pose de 1/48 s : flous étirés, mouvements filés |
+
+L'exposition est automatique. Pour aller plus loin, le composant `PhotoCamera` se règle comme un vrai appareil ; tout réglage absent reste automatique.
+
+| Réglage | Effet |
+|---|---|
+| `aperture` | 1,8 : beaucoup de lumière et un fond flou ; 11 : presque tout est net |
+| `shutter` | Temps de pose en secondes. Avec `motion_blur`, ce qui bouge file d'autant |
+| `iso` | Sensibilité. Avec `noise`, une valeur haute donne du grain |
+| `focal`, `sensor`, `lens` | Cadrage, taille du capteur et caractère de l'objectif |
+| `focus_on`, `focus` | Nom de l'objet à garder net, ou distance en mètres ; sinon l'autofocus vise le centre |
+| `depth_blur`, `defects` | Flou du fond ; distorsion, coins sombres, franges et reflets |
+| `shadow_lift` | Éclaircit les zones sombres, comme l'habitacle d'une voiture en plein soleil |
+
+- **Par l'IA** : « fais un portrait d'Alice à 85 mm f/1,8 au coucher du soleil » (`photo_capture`) rend la photo et ses réglages. « Passe la caméra du jeu en cinéma » (`photo_camera`) règle la partie.
+- **En Luau** : `entity.set(camera, "PhotoCamera", { aperture = 2.8, depth_blur = true })`.
+- **Pour le joueur** : l'option d'accessibilité « Image nette » coupe flous, défauts et bruit.
 
 ## Vérifier l'image
 

@@ -12,6 +12,7 @@ assets/
   scenes/               les niveaux et les menus (.sescene)
   scripts/              les scripts (.luau)
   input.toml            les touches
+  loading.toml          l'écran de chargement (absent : celui du moteur)
   ui/                   les écrans (.seui)
   images, sons, modèles rangés comme tu veux
 .simpleengine/          réglages de ta machine, à ne pas partager
@@ -51,6 +52,7 @@ Garde tes fichiers dans Git, y compris les `.semeta`. Le dossier `.simpleengine/
 | `.seproc` | Un graphe de génération : forêt, donjon, labyrinthe | JSON |
 | `.sepatine` | Patine : matière par graphe de nœuds et ses réglages simples (+ dossier `.patine` : ses images PNG) | JSON |
 | `.sevehicle` | Un type de véhicule | TOML |
+| `.seref` | Des valeurs de référence à comparer au moteur ([explications](Fidelite-du-moteur)) | TOML |
 | `.semat` | Des matériaux réels ajoutés par ton jeu | TOML |
 | `.setrail` | Un trajet enregistré, à rejouer | JSON |
 | `.secine`, `.sereplay` | Une cinématique ; le replay d'une partie | JSON |
@@ -158,6 +160,7 @@ application_id = "com.monstudio.monjeu"  # à choisir avant de publier, ne chang
 orientation = "landscape"                # landscape, portrait ou auto
 icon = "icone.png"                       # PNG, dans assets/
 version_code = 3                         # facultatif, calculé depuis game_version
+show_fps = true                          # compteur d'images par seconde, le temps d'un essai
 ```
 
 Les commandes à l'écran sont dans `assets/touch.toml`. Positions de 0 à 1 depuis le coin en haut à gauche, tailles en part de la hauteur :
